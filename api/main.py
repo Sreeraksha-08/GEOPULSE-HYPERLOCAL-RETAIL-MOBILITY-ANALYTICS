@@ -158,3 +158,80 @@ def footfall(
         "zone_counts": zone_counts,
         "filters": {"zone_id": zone_id, "activity": activity},
     }
+
+
+@app.get("/store-analytics")
+def store_analytics(
+    store_type: str | None = Query(default=None)
+):
+    stores_data = load_stores()
+    movement_data = load_movement()
+
+    if store_type is not None:
+        normalized_type = store_type.lower()
+
+        if normalized_type not in VALID_STORE_TYPES:
+            raise HTTPException(
+                status_code=422,
+                detail="store_type must be 'existing' or 'candidate'",
+            )
+
+        stores_data = [
+            store for store in stores_data
+            if store["store_type"].lower() == normalized_type
+        ]
+
+    zone_summaries = {}
+
+    for row in movement_data:
+        zone = row["zone_id"]
+
+        if zone not in zone_summaries:
+            zone_summaries[zone] = {
+                "records": 0,
+                "unique_devices": set(),
+                "activity_counts": {},
+                "zone_type": row["zone_type"],
+            }
+
+        summary = zone_summaries[zone]
+        summary["records"] += 1
+        summary["unique_devices"].add(row["device_id"])
+
+        activity = row["activity"]
+        summary["activity_counts"][activity] = (
+            summary["activity_counts"].get(activity, 0) + 1
+        )
+
+    results = []
+
+    for store in stores_data:
+        zone_summary = zone_summaries.get(store["zone_id"])
+
+        if zone_summary is None:
+            results.append({
+                **store,
+                "zone_type": None,
+                "zone_records": 0,
+                "zone_unique_devices": 0,
+                "activity_counts": {},
+            })
+            continue
+
+        results.append({
+            **store,
+            "zone_type": zone_summary["zone_type"],
+            "zone_records": zone_summary["records"],
+            "zone_unique_devices": len(zone_summary["unique_devices"]),
+            "activity_counts": zone_summary["activity_counts"],
+        })
+
+    return {
+        "count": len(results),
+        "analytics_level": "store_assigned_zone",
+        "description": (
+            "Metrics represent the store's assigned zone, "
+            "not individual store catchment visits."
+        ),
+        "stores": results,
+    }

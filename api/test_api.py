@@ -66,3 +66,41 @@ def test_invalid_store_type():
 def test_invalid_activity():
     response = client.get("/footfall?activity=unknown")
     assert response.status_code == 422
+
+
+def test_store_analytics():
+    response = client.get("/store-analytics")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] == 16
+    assert data["analytics_level"] == "store_assigned_zone"
+    assert len(data["stores"]) == 16
+    assert "zone_records" in data["stores"][0]
+    assert "activity_counts" in data["stores"][0]
+
+
+def test_store_analytics_existing():
+    response = client.get("/store-analytics?store_type=existing")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] == 12
+    assert all(
+        store["store_type"] == "existing"
+        for store in data["stores"]
+    )
+
+
+def test_store_analytics_candidates():
+    response = client.get("/store-analytics?store_type=candidate")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] == 4
+    assert all(
+        store["store_type"] == "candidate"
+        for store in data["stores"]
+    )
+
+
+def test_store_analytics_invalid_type():
+    response = client.get("/store-analytics?store_type=unknown")
+    assert response.status_code == 422
