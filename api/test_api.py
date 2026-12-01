@@ -104,3 +104,48 @@ def test_store_analytics_candidates():
 def test_store_analytics_invalid_type():
     response = client.get("/store-analytics?store_type=unknown")
     assert response.status_code == 422
+
+
+def test_analytics_summary():
+    response = client.get("/analytics-summary")
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["analytics_level"] == "simulated_movement_dataset"
+    assert data["total_records"] == 336000
+    assert data["unique_devices"] == 1000
+    assert data["unique_zones"] == 25
+    assert data["total_stores"] == 16
+
+
+def test_analytics_summary_store_counts():
+    response = client.get("/analytics-summary")
+    data = response.json()
+
+    assert data["store_type_counts"]["existing"] == 12
+    assert data["store_type_counts"]["candidate"] == 4
+
+
+def test_analytics_summary_zone_types():
+    response = client.get("/analytics-summary")
+    data = response.json()
+
+    assert data["zone_type_summary"]["residential"]["records"] == 168000
+    assert data["zone_type_summary"]["office"]["records"] == 92000
+    assert data["zone_type_summary"]["retail"]["records"] == 76000
+
+    assert data["zone_type_summary"]["residential"]["zones"] == 9
+    assert data["zone_type_summary"]["office"]["zones"] == 9
+    assert data["zone_type_summary"]["retail"]["zones"] == 7
+
+
+def test_analytics_summary_activity_counts():
+    response = client.get("/analytics-summary")
+    data = response.json()
+
+    assert data["activity_counts"]["at_home"] == 140000
+    assert data["activity_counts"]["working"] == 64000
+    assert data["activity_counts"]["lunch_visit"] == 20000
+    assert data["activity_counts"]["evening_visit"] == 28000
+    assert sum(data["activity_counts"].values()) == 336000

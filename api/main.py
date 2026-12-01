@@ -235,3 +235,69 @@ def store_analytics(
         ),
         "stores": results,
     }
+
+
+@app.get("/analytics-summary")
+def analytics_summary():
+    movement_data = load_movement()
+    stores_data = load_stores()
+
+    devices = set()
+    zones = set()
+    activity_counts = {}
+    zone_type_summaries = {}
+
+    for row in movement_data:
+        devices.add(row["device_id"])
+        zones.add(row["zone_id"])
+
+        activity = row["activity"]
+        activity_counts[activity] = (
+            activity_counts.get(activity, 0) + 1
+        )
+
+        zone_type = row["zone_type"]
+
+        if zone_type not in zone_type_summaries:
+            zone_type_summaries[zone_type] = {
+                "records": 0,
+                "unique_devices": set(),
+                "zones": set(),
+            }
+
+        summary = zone_type_summaries[zone_type]
+        summary["records"] += 1
+        summary["unique_devices"].add(row["device_id"])
+        summary["zones"].add(row["zone_id"])
+
+    zone_type_results = {}
+
+    for zone_type, summary in zone_type_summaries.items():
+        zone_type_results[zone_type] = {
+            "records": summary["records"],
+            "unique_devices": len(summary["unique_devices"]),
+            "zones": len(summary["zones"]),
+        }
+
+    store_type_counts = {}
+
+    for store in stores_data:
+        store_type = store["store_type"].lower()
+        store_type_counts[store_type] = (
+            store_type_counts.get(store_type, 0) + 1
+        )
+
+    return {
+        "analytics_level": "simulated_movement_dataset",
+        "total_records": len(movement_data),
+        "unique_devices": len(devices),
+        "unique_zones": len(zones),
+        "total_stores": len(stores_data),
+        "store_type_counts": store_type_counts,
+        "activity_counts": activity_counts,
+        "zone_type_summary": zone_type_results,
+        "data_note": (
+            "Metrics are aggregated from simulated movement records. "
+            "They do not represent individual store catchment visits."
+        ),
+    }
