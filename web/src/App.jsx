@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 
 const API_URL = "/api/analytics-summary";
@@ -18,12 +18,12 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadAnalytics() {
+  const loadAnalytics = useCallback(async (signal) => {
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch(API_URL);
+      const response = await fetch(API_URL, { signal });
 
       if (!response.ok) {
         throw new Error(`API returned status ${response.status}`);
@@ -32,15 +32,22 @@ function App() {
       const result = await response.json();
       setData(result);
     } catch (err) {
-      setError(err.message);
+      if (err.name !== "AbortError") {
+        setError(err.message);
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  }
+  }, []);
 
   useEffect(() => {
-    loadAnalytics();
-  }, []);
+    const controller = new AbortController();
+    loadAnalytics(controller.signal);
+
+    return () => controller.abort();
+  }, [loadAnalytics]);
 
   const activities = data?.activity_counts ?? {};
   const zones = data?.zone_type_summary ?? {};
@@ -69,7 +76,7 @@ function App() {
         <div className="header-right">
           <span className="live-dot"></span>
           <span>Analytics Dashboard</span>
-          <button onClick={loadAnalytics}>↻ Refresh</button>
+          <button onClick={() => loadAnalytics()}>↻ Refresh</button>
         </div>
       </header>
 
@@ -96,7 +103,7 @@ function App() {
           <p>
             Start the FastAPI backend and refresh this dashboard.
           </p>
-          <button onClick={loadAnalytics}>Try again</button>
+          <button onClick={() => loadAnalytics()}>Try again</button>
         </div>
       )}
 
@@ -183,61 +190,47 @@ function App() {
             </div>
           </section>
 
-          <section className="content-grid bottom-grid">
-            <div className="panel">
-              <div className="panel-heading">
-                <div>
-                  <h3>Store Portfolio</h3>
-                  <p>Existing versus candidate locations</p>
-                </div>
-                <span className="panel-tag">RETAIL</span>
+          <section className="panel store-panel">
+            <div className="panel-heading">
+              <div>
+                <h3>Store Portfolio</h3>
+                <p>Existing and candidate retail locations</p>
               </div>
-
-              <div className="store-summary">
-                <div className="store-number">
-                  <strong>{stores.existing ?? 0}</strong>
-                  <span>Existing stores</span>
-                </div>
-                <div className="store-number candidate">
-                  <strong>{stores.candidate ?? 0}</strong>
-                  <span>Candidate stores</span>
-                </div>
-              </div>
-              <div className="store-track">
-                <div
-                  className="existing-fill"
-                  style={{
-                    width: `${
-                      ((stores.existing ?? 0) /
-                        Math.max(data.total_stores, 1)) *
-                      100
-                    }%`,
-                  }}
-                />
-              </div>
+              <span className="panel-tag">RETAIL</span>
             </div>
 
-            <div className="panel">
-              <div className="panel-heading">
+            <div className="store-grid">
+              <div className="store-stat">
+                <span className="store-indicator existing"></span>
                 <div>
-                  <h3>Data Integrity Context</h3>
-                  <p>Understanding the analytics</p>
+                  <strong>
+                    {(stores.existing ?? 0).toLocaleString("en-IN")}
+                  </strong>
+                  <p>Existing stores</p>
                 </div>
-                <span className="panel-tag">INFO</span>
               </div>
-              <p className="data-note">{data.data_note}</p>
-              <p className="data-note">
-                Zone-level summaries are calculated independently
-                for each zone type.
-              </p>
+
+              <div className="store-stat">
+                <span className="store-indicator candidate"></span>
+                <div>
+                  <strong>
+                    {(stores.candidate ?? 0).toLocaleString("en-IN")}
+                  </strong>
+                  <p>Candidate stores</p>
+                </div>
+              </div>
             </div>
           </section>
+
+          <div className="data-note">
+            <strong>Data integrity note</strong>
+            <p>{data.data_note}</p>
+          </div>
         </>
       )}
 
       <footer>
-        <span>GeoPulse · Hyperlocal Retail Mobility Analytics</span>
-        <span>Simulated data · No real individual location tracking</span>
+        GeoPulse · Hyperlocal Retail Mobility Analytics · Simulated data
       </footer>
     </main>
   );
