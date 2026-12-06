@@ -267,3 +267,22 @@ Snowflake movement data loading and validation completed.
 - Created docs/DAY17_DBT_DATA_QUALITY.md.
 
 **Status:** Parsing and test discovery verified; runtime validation blocked by authentication.
+
+## Day 27 — Airflow Input Data Quality Validation
+
+- Strengthened the Airflow input validation task for movement CSV, store CSV and zones GeoJSON.
+- Added required-column and non-empty-value checks.
+- Added timestamp, activity, zone-type and store-type validation.
+- Added numeric coordinate and geographic-range checks.
+- Added unique store/zone ID checks and Polygon geometry validation.
+- Added cross-reference checks between movement/store zone IDs and GeoJSON zones.
+- Runtime validation confirmed 336,000 movement records, 16 stores and 25 zones.
+- Confirmed all 25 movement zones and 14 distinct store zones were referenced.
+- Ran the API test suite through Airflow: 19 passed, 0 failed.
+- Both Airflow tasks completed successfully; overall DAG run state was success.
+- Recorded one Starlette/httpx deprecation warning; it did not fail the tests.
+- DAG remains manually triggered with `schedule=None`.
+- Snowflake/dbt runtime execution remains outside this pipeline and pending authentication resolution.
+- Created docs/DAY27_DATA_QUALITY_VALIDATION.md.
+
+**Status:** Strengthened input data quality validation and manual Airflow runtime execution verified; 19 API tests passed.
