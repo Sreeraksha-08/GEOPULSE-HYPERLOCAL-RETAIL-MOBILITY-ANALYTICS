@@ -300,3 +300,18 @@ Snowflake movement data loading and validation completed.
 - Created docs/DAY29_FINAL_TESTING_EVALUATION.md.
 
 **Status:** 36 automated tests passed across city geography, movement data, Spark/Sedona and FastAPI. Snowflake/dbt runtime execution remains pending authentication.
+
+## Day 30 — Final Project Report
+
+- Reviewed the existing README, work plan and Day 29 testing report.
+- Created docs/FINAL_PROJECT_REPORT.md as a consolidated project report.
+- Documented the project objectives, technology stack, implementation, spatial analysis, API, dashboard and Airflow workflow.
+- Included verified project metrics and the 36 passing automated tests.
+- Clearly recorded that full dbt runtime execution remains unverified because of Snowflake authentication.
+- Documented project limitations, future improvements and data privacy.
+
+- Re-ran the Airflow validation DAG on 9 December 2026; the DAG completed successfully.
+- Confirmed the API test task reported 19 passed tests and one warning.
+- Organized nine API, dashboard and Airflow screenshots in docs/evidence/screenshots.
+
+**Status:** Final report and runtime evidence prepared; presentation and viva preparation remain.
